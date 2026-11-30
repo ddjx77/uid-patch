@@ -16,11 +16,12 @@ jobs:
           unzip -q android-ndk-r26d-linux.zip
           echo "NDK=$PWD/android-ndk-r26d" >> $GITHUB_ENV
 
-      - name: Fetch zygisk headers
-        run: |
+            - name: Fetch zygisk headers
+            run: |
           curl -sL -o zygisk.hpp \
-            https://raw.githubusercontent.com/Dr-TSNG/Zygisk-ImGui-Module/master/zygisk.hpp
-
+            https://raw.githubusercontent.com/Perfare/Zygisk-Il2CppDumper/master/app/src/main/cpp/zygisk.hpp
+          head -3 zygisk.hpp
+          wc -l zygisk.hpp
       - name: Build
         run: |
           $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ \
