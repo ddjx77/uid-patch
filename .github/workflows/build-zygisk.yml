@@ -25,15 +25,18 @@ jobs:
         run: |
           git clone --depth=1 https://github.com/topjohnwu/Magisk /tmp/magisk
           cp -r /tmp/magisk/native/src /tmp/src
-          ls /tmp/src/core/include | head -20
+          echo "--- base.hpp 在哪 ---"
+          find /tmp/src -name 'base.hpp'
+          echo "--- 所有 include 目录数 ---"
+          find /tmp/src -type d | wc -l
 
       - name: Build
         run: |
+          INCS=$(find /tmp/src -type d | sed 's/^/-I/' | tr '\n' ' ')
+          echo "INCS count: $(echo $INCS | wc -w)"
           $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ \
             -O2 -fPIC -shared -o librmcn.so module.cpp \
-            -I/tmp/src/core/include \
-            -I/tmp/src/core/zygisk \
-            -I/tmp/src/include \
+            $INCS \
             -static-libstdc++ -llog -landroid
           ls -l librmcn.so
 
