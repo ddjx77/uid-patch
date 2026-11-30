@@ -23,40 +23,23 @@ jobs:
 
       - name: Fetch zygisk headers
         run: |
-          git clone --depth=1 https://github.com/LSPosed/LSPosed /tmp/lsposed || true
-          F=$(find /tmp/lsposed -name 'zygisk.hpp' 2>/dev/null | head -1)
-          if [ -n "$F" ]; then
-            cp "$F" zygisk.hpp
-            echo "got LSPosed: $F"
-          fi
-
-          if [ ! -f zygisk.hpp ]; then
-            git clone --depth=1 https://github.com/Dr-TSNG/ZygiskNext /tmp/znext || true
-            F=$(find /tmp/znext -name 'zygisk.hpp' 2>/dev/null | head -1)
-            if [ -n "$F" ]; then
-              cp "$F" zygisk.hpp
-              echo "got ZygiskNext: $F"
-            fi
-          fi
-
-          if [ ! -f zygisk.hpp ]; then
-            git clone --depth=1 https://github.com/topjohnwu/Magisk /tmp/magisk || true
-            F=$(find /tmp/magisk -name 'zygisk.hpp' 2>/dev/null | head -1)
-            if [ -n "$F" ]; then
-              cp "$F" zygisk.hpp
-              cp /tmp/magisk/native/src/core/*.hpp . 2>/dev/null || true
-              echo "got Magisk + core: $F"
-            fi
-          fi
-
-          echo "--- check ---"
-          ls -l zygisk.hpp
-          grep -n '#include' zygisk.hpp | head -10
+          git clone --depth=1 https://github.com/topjohnwu/Magisk /tmp/magisk
+          echo "--- 找 zygisk.hpp ---"
+          find /tmp/magisk -name 'zygisk.hpp'
+          echo "--- 找 core.hpp ---"
+          find /tmp/magisk -name 'core.hpp'
+          echo "--- 复制整个 src 树 ---"
+          cp -r /tmp/magisk/native/src /tmp/src
+          ls /tmp/src
 
       - name: Build
         run: |
           $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ \
             -O2 -fPIC -shared -o librmcn.so module.cpp \
+            -I/tmp/src \
+            -I/tmp/src/core \
+            -I/tmp/src/include \
+            -I/tmp/src/core/zygisk \
             -static-libstdc++ -llog -landroid
           ls -l librmcn.so
 
