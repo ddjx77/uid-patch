@@ -33,8 +33,16 @@ jobs:
           cd /tmp/kernel
           make ARCH=arm64 LLVM=1 defconfig
           make ARCH=arm64 LLVM=1 modules_prepare -j$(nproc)
-          cd $GITHUB_WORKSPACE
+          mkdir -p /tmp/mod
+          cp $GITHUB_WORKSPACE/uid_patch.c /tmp/mod/
+          cd /tmp/mod
+          {
+            echo 'obj-m := uid_patch.o'
+            echo 'all:'
+            printf '\t$(MAKE) -C /tmp/kernel M=$(PWD) ARCH=arm64 LLVM=1 modules\n'
+          } > Makefile
           make
+          cp uid_patch.ko $GITHUB_WORKSPACE/
 
       - name: Upload
         uses: actions/upload-artifact@v4
