@@ -21,18 +21,16 @@ jobs:
           unzip -q android-ndk-r26d-linux.zip
           echo "NDK=$PWD/android-ndk-r26d" >> $GITHUB_ENV
           ls $PWD/android-ndk-r26d | head -5
-          ls $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/ | grep android26 | head -3
 
-            - name: Fetch zygisk headers
+      - name: Fetch zygisk headers
         run: |
           for u in \
             "https://cdn.jsdelivr.net/gh/topjohnwu/Magisk@master/native/src/zygisk/zygisk.hpp" \
             "https://fastly.jsdelivr.net/gh/topjohnwu/Magisk@master/native/src/zygisk/zygisk.hpp" \
-            "https://gcore.jsdelivr.net/gh/topjohnwu/Magisk@master/native/src/zygisk/zygisk.hpp" \
             "https://cdn.jsdelivr.net/gh/LSPosed/LSPosed@master/zygisk/zygisk.hpp" \
             "https://cdn.jsdelivr.net/gh/Dr-TSNG/ZygiskNext@master/zygisk.hpp" ; do
             echo "try $u"
-            curl -sL -o /tmp/z.hpp "$u" || continue
+            curl -sL -o /tmp/z.hpp "$u"
             if grep -q "namespace zygisk" /tmp/z.hpp 2>/dev/null; then
               cp /tmp/z.hpp zygisk.hpp
               echo "OK from $u"
@@ -40,8 +38,9 @@ jobs:
             fi
           done
           echo "--- check ---"
-          head -5 zygisk.hpp || echo "NO HEADER"
+          head -5 zygisk.hpp
           echo "count: $(grep -c 'namespace zygisk' zygisk.hpp 2>/dev/null || echo 0)"
+
       - name: Build
         run: |
           $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ \
