@@ -13,33 +13,45 @@ jobs:
       - name: Install deps
         run: |
           sudo apt update
-          sudo apt install -y unzip wget
+          sudo apt install -y unzip wget git
 
       - name: Setup NDK
         run: |
           wget -q https://dl.google.com/android/repository/android-ndk-r26d-linux.zip
           unzip -q android-ndk-r26d-linux.zip
           echo "NDK=$PWD/android-ndk-r26d" >> $GITHUB_ENV
-          ls $PWD/android-ndk-r26d | head -5
 
       - name: Fetch zygisk headers
         run: |
-          for u in \
-            "https://cdn.jsdelivr.net/gh/topjohnwu/Magisk@master/native/src/zygisk/zygisk.hpp" \
-            "https://fastly.jsdelivr.net/gh/topjohnwu/Magisk@master/native/src/zygisk/zygisk.hpp" \
-            "https://cdn.jsdelivr.net/gh/LSPosed/LSPosed@master/zygisk/zygisk.hpp" \
-            "https://cdn.jsdelivr.net/gh/Dr-TSNG/ZygiskNext@master/zygisk.hpp" ; do
-            echo "try $u"
-            curl -sL -o /tmp/z.hpp "$u"
-            if grep -q "namespace zygisk" /tmp/z.hpp 2>/dev/null; then
-              cp /tmp/z.hpp zygisk.hpp
-              echo "OK from $u"
-              break
+          git clone --depth=1 https://github.com/LSPosed/LSPosed /tmp/lsposed || true
+          F=$(find /tmp/lsposed -name 'zygisk.hpp' 2>/dev/null | head -1)
+          if [ -n "$F" ]; then
+            cp "$F" zygisk.hpp
+            echo "got LSPosed: $F"
+          fi
+
+          if [ ! -f zygisk.hpp ]; then
+            git clone --depth=1 https://github.com/Dr-TSNG/ZygiskNext /tmp/znext || true
+            F=$(find /tmp/znext -name 'zygisk.hpp' 2>/dev/null | head -1)
+            if [ -n "$F" ]; then
+              cp "$F" zygisk.hpp
+              echo "got ZygiskNext: $F"
             fi
-          done
+          fi
+
+          if [ ! -f zygisk.hpp ]; then
+            git clone --depth=1 https://github.com/topjohnwu/Magisk /tmp/magisk || true
+            F=$(find /tmp/magisk -name 'zygisk.hpp' 2>/dev/null | head -1)
+            if [ -n "$F" ]; then
+              cp "$F" zygisk.hpp
+              cp /tmp/magisk/native/src/core/*.hpp . 2>/dev/null || true
+              echo "got Magisk + core: $F"
+            fi
+          fi
+
           echo "--- check ---"
-          head -5 zygisk.hpp
-          echo "count: $(grep -c 'namespace zygisk' zygisk.hpp 2>/dev/null || echo 0)"
+          ls -l zygisk.hpp
+          grep -n '#include' zygisk.hpp | head -10
 
       - name: Build
         run: |
