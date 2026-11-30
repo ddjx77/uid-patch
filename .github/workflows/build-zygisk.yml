@@ -24,22 +24,16 @@ jobs:
       - name: Fetch zygisk headers
         run: |
           git clone --depth=1 https://github.com/topjohnwu/Magisk /tmp/magisk
-          echo "--- 找 zygisk.hpp ---"
-          find /tmp/magisk -name 'zygisk.hpp'
-          echo "--- 找 core.hpp ---"
-          find /tmp/magisk -name 'core.hpp'
-          echo "--- 复制整个 src 树 ---"
           cp -r /tmp/magisk/native/src /tmp/src
-          ls /tmp/src
+          ls /tmp/src/core/include | head -20
 
       - name: Build
         run: |
           $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ \
             -O2 -fPIC -shared -o librmcn.so module.cpp \
-            -I/tmp/src \
-            -I/tmp/src/core \
-            -I/tmp/src/include \
+            -I/tmp/src/core/include \
             -I/tmp/src/core/zygisk \
+            -I/tmp/src/include \
             -static-libstdc++ -llog -landroid
           ls -l librmcn.so
 
