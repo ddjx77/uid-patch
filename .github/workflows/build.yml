@@ -20,24 +20,14 @@ jobs:
           wget -q https://dl.google.com/android/repository/android-ndk-r26d-linux.zip
           unzip -q android-ndk-r26d-linux.zip
           echo "NDK=$PWD/android-ndk-r26d" >> $GITHUB_ENV
-          ls $PWD/android-ndk-r26d | head -3
 
       - name: Fetch zygisk headers
         run: |
-          git clone --depth=1 https://github.com/topjohnwu/Magisk /tmp/magisk || true
-          F=$(find /tmp/magisk -name 'zygisk.hpp' 2>/dev/null | head -1)
+          git clone --depth=1 https://github.com/LSPosed/LSPosed /tmp/lsposed || true
+          F=$(find /tmp/lsposed -name 'zygisk.hpp' 2>/dev/null | head -1)
           if [ -n "$F" ]; then
             cp "$F" zygisk.hpp
-            echo "got from Magisk: $F"
-          fi
-
-          if [ ! -f zygisk.hpp ]; then
-            git clone --depth=1 https://github.com/LSPosed/LSPosed /tmp/lsposed || true
-            F=$(find /tmp/lsposed -name 'zygisk.hpp' 2>/dev/null | head -1)
-            if [ -n "$F" ]; then
-              cp "$F" zygisk.hpp
-              echo "got from LSPosed: $F"
-            fi
+            echo "got LSPosed: $F"
           fi
 
           if [ ! -f zygisk.hpp ]; then
@@ -45,14 +35,23 @@ jobs:
             F=$(find /tmp/znext -name 'zygisk.hpp' 2>/dev/null | head -1)
             if [ -n "$F" ]; then
               cp "$F" zygisk.hpp
-              echo "got from ZygiskNext: $F"
+              echo "got ZygiskNext: $F"
+            fi
+          fi
+
+          if [ ! -f zygisk.hpp ]; then
+            git clone --depth=1 https://github.com/topjohnwu/Magisk /tmp/magisk || true
+            F=$(find /tmp/magisk -name 'zygisk.hpp' 2>/dev/null | head -1)
+            if [ -n "$F" ]; then
+              cp "$F" zygisk.hpp
+              cp /tmp/magisk/native/src/core/*.hpp . 2>/dev/null || true
+              echo "got Magisk + core: $F"
             fi
           fi
 
           echo "--- check ---"
-          ls -l zygisk.hpp || echo "NO HEADER"
-          head -5 zygisk.hpp 2>/dev/null
-          echo "count: $(grep -c 'namespace zygisk' zygisk.hpp 2>/dev/null || echo 0)"
+          ls -l zygisk.hpp
+          grep -n '#include' zygisk.hpp | head -10
 
       - name: Build
         run: |
