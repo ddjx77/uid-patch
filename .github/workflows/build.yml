@@ -1,0 +1,43 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install deps
+        run: |
+          sudo apt update
+          sudo apt install -y bc bison flex libssl-dev zip unzip rsync
+
+      - name: Fetch clang
+        run: |
+          git clone --depth=1 \
+            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 \
+            -b main /tmp/clang-aosp
+          CC_DIR=$(ls -d /tmp/clang-aosp/clang-r* | head -1)
+          echo "$CC_DIR/bin" >> $GITHUB_PATH
+
+      - name: Fetch kernel tree
+        run: |
+          git clone --depth=1 -b android15-6.6 \
+            https://android.googlesource.com/kernel/common /tmp/kernel
+
+      - name: Build
+        run: |
+          cd /tmp/kernel
+          make ARCH=arm64 LLVM=1 defconfig
+          make ARCH=arm64 LLVM=1 modules_prepare -j$(nproc)
+          cd $GITHUB_WORKSPACE
+          make
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: uid_patch
+          path: uid_patch.ko
