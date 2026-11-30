@@ -39,13 +39,7 @@ jobs:
           {
             echo 'obj-m := uid_patch.o'
             echo 'all:'
-            printf '\t$(MAKE) -C /tmp/kernel M=$(PWD) ARCH=arm64 LLVM=1 modules\n'
+            printf '\t$(MAKE) -C /tmp/kernel M=$(PWD) ARCH=arm64 LLVM=1 KBUILD_MODPOST_WARN=1 modules\n'
           } > Makefile
           make
           cp uid_patch.ko $GITHUB_WORKSPACE/
-
-      - name: Upload
-        uses: actions/upload-artifact@v4
-        with:
-          name: uid_patch
-          path: uid_patch.ko
