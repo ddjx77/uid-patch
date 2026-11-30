@@ -1,4 +1,4 @@
-name: build
+name: build-zygisk
 
 on:
   push:
@@ -13,39 +13,56 @@ jobs:
       - name: Install deps
         run: |
           sudo apt update
-          sudo apt install -y bc bison flex libssl-dev zip unzip rsync
+          sudo apt install -y unzip wget git
 
-      - name: Fetch clang
+      - name: Setup NDK
         run: |
-          git clone --depth=1 \
-            https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 \
-            -b main /tmp/clang-aosp
-          CC_DIR=$(ls -d /tmp/clang-aosp/clang-r* | head -1)
-          echo "$CC_DIR/bin" >> $GITHUB_PATH
+          wget -q https://dl.google.com/android/repository/android-ndk-r26d-linux.zip
+          unzip -q android-ndk-r26d-linux.zip
+          echo "NDK=$PWD/android-ndk-r26d" >> $GITHUB_ENV
+          ls $PWD/android-ndk-r26d | head -3
 
-      - name: Fetch kernel tree
+      - name: Fetch zygisk headers
         run: |
-          git clone --depth=1 -b android15-6.6 \
-            https://android.googlesource.com/kernel/common /tmp/kernel
+          git clone --depth=1 https://github.com/topjohnwu/Magisk /tmp/magisk || true
+          F=$(find /tmp/magisk -name 'zygisk.hpp' 2>/dev/null | head -1)
+          if [ -n "$F" ]; then
+            cp "$F" zygisk.hpp
+            echo "got from Magisk: $F"
+          fi
+
+          if [ ! -f zygisk.hpp ]; then
+            git clone --depth=1 https://github.com/LSPosed/LSPosed /tmp/lsposed || true
+            F=$(find /tmp/lsposed -name 'zygisk.hpp' 2>/dev/null | head -1)
+            if [ -n "$F" ]; then
+              cp "$F" zygisk.hpp
+              echo "got from LSPosed: $F"
+            fi
+          fi
+
+          if [ ! -f zygisk.hpp ]; then
+            git clone --depth=1 https://github.com/Dr-TSNG/ZygiskNext /tmp/znext || true
+            F=$(find /tmp/znext -name 'zygisk.hpp' 2>/dev/null | head -1)
+            if [ -n "$F" ]; then
+              cp "$F" zygisk.hpp
+              echo "got from ZygiskNext: $F"
+            fi
+          fi
+
+          echo "--- check ---"
+          ls -l zygisk.hpp || echo "NO HEADER"
+          head -5 zygisk.hpp 2>/dev/null
+          echo "count: $(grep -c 'namespace zygisk' zygisk.hpp 2>/dev/null || echo 0)"
 
       - name: Build
         run: |
-          cd /tmp/kernel
-          make ARCH=arm64 LLVM=1 defconfig
-          make ARCH=arm64 LLVM=1 modules_prepare -j$(nproc)
-          mkdir -p /tmp/mod
-          cp $GITHUB_WORKSPACE/uid_patch.c /tmp/mod/
-          cd /tmp/mod
-          {
-            echo 'obj-m := uid_patch.o'
-            echo 'all:'
-            printf '\t$(MAKE) -C /tmp/kernel M=$(PWD) ARCH=arm64 LLVM=1 KBUILD_MODPOST_WARN=1 modules\n'
-          } > Makefile
-          make
-          cp uid_patch.ko $GITHUB_WORKSPACE/
+          $NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang++ \
+            -O2 -fPIC -shared -o librmcn.so module.cpp \
+            -static-libstdc++ -llog -landroid
+          ls -l librmcn.so
 
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: uid_patch
-          path: uid_patch.ko
+          name: librmcn
+          path: librmcn.so
